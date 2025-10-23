@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>苹果内购价格雷达</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg-gradient: radial-gradient(circle at 20% 20%, rgba(72, 149, 239, 0.45), transparent 55%),
+                             radial-gradient(circle at 80% 10%, rgba(155, 126, 255, 0.45), transparent 55%),
+                             radial-gradient(circle at 50% 80%, rgba(0, 225, 190, 0.4), transparent 55%),
+                             linear-gradient(135deg, #050816 0%, #0b1026 45%, #090c20 100%);
+            --glass-bg: rgba(12, 16, 36, 0.72);
+            --glass-border: rgba(120, 165, 255, 0.22);
+            --highlight: #48e1c6;
+            --highlight-soft: rgba(72, 225, 198, 0.18);
+            --text-strong: #f5f8ff;
+            --text-soft: #9db0d4;
+            --danger: #ff5f7a;
+            --warning: #ffd67a;
+            --card-radius: 18px;
+            font-family: "SF Pro Display", "Segoe UI", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            margin: 0;
+            color: var(--text-soft);
+            display: flex;
+            justify-content: center;
+            padding: 60px 24px 80px;
+            box-sizing: border-box;
+        }
+
+        h1, h2 {
+            color: var(--text-strong);
+            margin: 0;
+        }
+
+        a {
+            color: var(--highlight);
+        }
+
+        .shell {
+            width: min(1100px, 100%);
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--card-radius);
+            padding: 40px 48px 56px;
+            box-shadow: 0 24px 80px rgba(5, 8, 30, 0.65);
+            backdrop-filter: blur(20px);
+        }
+
+        .hero {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+
+        .hero h1 {
+            font-size: 2.4rem;
+            letter-spacing: 0.02em;
+        }
+
+        .hero p {
+            max-width: 720px;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        form {
+            display: grid;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.95rem;
+            letter-spacing: 0.02em;
+            color: var(--text-strong);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 16px;
+            border-radius: 14px;
+            border: 1px solid rgba(120, 165, 255, 0.25);
+            background: rgba(9, 14, 26, 0.72);
+            color: var(--text-strong);
+            font-size: 1rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--highlight);
+            box-shadow: 0 0 0 3px rgba(72, 225, 198, 0.15);
+        }
+
+        button[type="submit"] {
+            background: linear-gradient(135deg, #36d6ff 0%, #22e1c4 100%);
+            color: #02121a;
+            border: none;
+            border-radius: 14px;
+            padding: 14px 20px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+
+        button[type="submit"]:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 18px 35px rgba(34, 225, 196, 0.28);
+            filter: saturate(1.1);
+        }
+
+        button[type="submit"]:disabled {
+            opacity: 0.55;
+            cursor: progress;
+        }
+
+        .hint {
+            font-size: 0.9rem;
+            color: var(--text-soft);
+        }
+
+        .loading {
+            margin-top: 12px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: rgba(50, 88, 140, 0.25);
+            border: 1px solid rgba(100, 150, 240, 0.28);
+            display: none;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+            margin: 36px 0 18px;
+        }
+
+        .summary-card {
+            padding: 18px 20px;
+            border-radius: 18px;
+            background: rgba(10, 18, 32, 0.75);
+            border: 1px solid rgba(120, 165, 255, 0.18);
+            box-shadow: inset 0 0 0 1px rgba(120, 165, 255, 0.08);
+        }
+
+        .summary-card .label {
+            font-size: 0.78rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: rgba(157, 176, 212, 0.68);
+        }
+
+        .summary-card .value {
+            margin-top: 10px;
+            font-size: 1.6rem;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        .section-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 32px 0 16px;
+        }
+
+.tabs-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+}
+
+.tabs-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.tab-search {
+    position: relative;
+    flex: 1 1 240px;
+    max-width: 320px;
+}
+
+.tab-search input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(120, 165, 255, 0.35);
+    background: rgba(9, 14, 26, 0.62);
+    color: var(--text-strong);
+    font-size: 0.95rem;
+}
+
+.tab-search input:focus {
+    outline: none;
+    border-color: var(--highlight);
+    box-shadow: 0 0 0 3px rgba(72, 225, 198, 0.15);
+}
+
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+            gap: 10px;
+            background: rgba(16, 24, 44, 0.68);
+            padding: 6px;
+            border-radius: 14px;
+            border: 1px solid rgba(120, 165, 255, 0.18);
+            max-height: 160px;
+            overflow-y: auto;
+        }
+
+        .tabs::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .tabs::-webkit-scrollbar-thumb {
+            background: rgba(120, 165, 255, 0.35);
+            border-radius: 999px;
+        }
+
+        .tab-button {
+            border: none;
+            border-radius: 10px;
+            padding: 9px 18px;
+            background: transparent;
+            color: var(--text-soft);
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+
+        .tab-button.active {
+            background: var(--highlight-soft);
+            color: var(--highlight);
+            box-shadow: inset 0 0 0 1px rgba(72, 225, 198, 0.35);
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 16px;
+            border: 1px solid rgba(120, 165, 255, 0.18);
+            background: rgba(8, 14, 28, 0.85);
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 820px;
+        }
+
+        thead {
+            background: rgba(9, 15, 33, 0.9);
+        }
+
+        th, td {
+            padding: 16px 20px;
+            text-align: left;
+            border-bottom: 1px solid rgba(94, 128, 190, 0.12);
+        }
+
+        th {
+            font-weight: 600;
+            color: rgba(197, 211, 245, 0.85);
+            font-size: 0.92rem;
+            letter-spacing: 0.02em;
+            position: relative;
+            cursor: pointer;
+        }
+
+        th.sortable::after {
+            content: '\25B4\25BE';
+            font-size: 0.65rem;
+            opacity: 0.45;
+            margin-left: 6px;
+        }
+
+        tr:hover td {
+            background: rgba(32, 54, 97, 0.18);
+        }
+
+        .plan-title {
+            color: var(--text-strong);
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .plan-tag {
+            font-size: 0.75rem;
+            color: var(--highlight);
+            background: rgba(72, 225, 198, 0.12);
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1px solid rgba(72, 225, 198, 0.45);
+        }
+
+        .plan-meta {
+            font-size: 0.85rem;
+            color: rgba(157, 176, 212, 0.68);
+            margin-top: 6px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .country-badge {
+            display: inline-flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .country-code {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: rgba(197, 211, 245, 0.85);
+            background: rgba(72, 118, 234, 0.18);
+            border-radius: 999px;
+            padding: 4px 10px;
+            border: 1px solid rgba(72, 118, 234, 0.4);
+        }
+
+        .country-names {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .country-names .zh {
+            color: var(--text-strong);
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+
+        .country-link {
+            margin-top: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            text-decoration: none;
+        }
+
+        .country-link::after {
+            content: '→';
+            font-size: 0.85rem;
+        }
+
+        .country-link:hover {
+            text-decoration: underline;
+        }
+
+        .currency {
+            color: rgba(197, 211, 245, 0.82);
+            font-weight: 500;
+        }
+
+        .muted {
+            color: rgba(157, 176, 212, 0.6);
+            font-size: 0.85rem;
+        }
+
+        .error-box {
+            margin-top: 22px;
+            padding: 16px 18px;
+            border-radius: 14px;
+            background: rgba(71, 38, 71, 0.35);
+            border: 1px solid rgba(255, 107, 176, 0.32);
+        }
+
+        .error-box h3 {
+            margin: 0 0 10px;
+            color: #ffc7d9;
+            font-size: 1rem;
+        }
+
+        .error-list {
+            margin: 0;
+            padding-left: 18px;
+            line-height: 1.6;
+        }
+
+        .footer-note {
+            margin-top: 40px;
+            font-size: 0.85rem;
+            color: rgba(157, 176, 212, 0.6);
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 28px 16px 52px;
+            }
+            .shell {
+                padding: 28px 24px 40px;
+            }
+            .hero h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+        <link rel="icon" href="/static/favicon.ico">
+</head>
+<body>
+    <div class="shell">
+        <section class="hero">
+            <h1>苹果内购价格雷达</h1>
+            <p>一次性抓取 App Store 全部国家/地区的内购价格，自动对齐同一档位计划，量化人民币区间并给出科技感十足的可视化对比。</p>
+        </section>
+
+        <form id="scrape-form">
+            <div>
+                <label for="appId">App Store 链接或 ID</label>
+                <input id="appId" name="appId" type="text" required placeholder="https://apps.apple.com/.../idXXXXXXXXXX">
+                <div class="hint">粘贴完整的应用链接或纯数字 ID，系统会以 8 并发扫描全部可用国家/地区。</div>
+            </div>
+            <button type="submit">启动全球扫描</button>
+        </form>
+
+        <div id="loading-indicator" class="loading">正在同步 App Store 数据，请稍候...</div>
+
+        <section id="summary" hidden>
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <div class="label">应用名称</div>
+                    <div id="summary-appname" class="value">-</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">已扫描 Storefront</div>
+                    <div id="summary-total" class="value">0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">获得价格的地区</div>
+                    <div id="summary-success" class="value">0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">应用未上架</div>
+                    <div id="summary-not-available" class="value">0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">重试后仍失败</div>
+                    <div id="summary-retry-failed" class="value">0</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section-title" id="group-switcher" hidden>
+            <div class="tabs-shell">
+                <div class="tabs-header">
+                    <h2 id="group-title">价格分层</h2>
+                    <div class="tab-search">
+                        <input id="tab-search" type="text" placeholder="搜索计划，多个关键词用逗号分隔">
+                    </div>
+                </div>
+                <div id="group-tabs" class="tabs"></div>
+                <p id="tabs-empty" class="muted" hidden>未找到匹配的计划</p>
+            </div>
+        </section>
+
+        <div class="table-wrapper" id="results-wrapper" hidden>
+            <table>
+                <thead>
+                    <tr>
+                        <th class="sortable" data-sort="rank">计划层级</th>
+                        <th class="sortable" data-sort="plan">计划名称</th>
+                        <th class="sortable" data-sort="country">国家/地区</th>
+                        <th>本地价格</th>
+                        <th class="sortable" data-sort="rmb">人民币参考</th>
+                    </tr>
+                </thead>
+                <tbody id="results-body"></tbody>
+            </table>
+        </div>
+
+        <section id="errors" class="error-box" hidden>
+            <h3>扫描结果详情</h3>
+            <div id="error-summary"></div>
+            <ul id="error-list" class="error-list"></ul>
+        </section>
+
+        <div class="footer-note">
+            汇率来源于 open.er-api.com，人民币价为即时折算，仅供参考。Apple 可能对部分国家/地区隐藏内购或使用特殊定价策略。
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('scrape-form');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const summarySection = document.getElementById('summary');
+        const summaryAppName = document.getElementById('summary-appname');
+        const summaryTotal = document.getElementById('summary-total');
+        const summarySuccess = document.getElementById('summary-success');
+        const summaryNotAvailable = document.getElementById('summary-not-available');
+        const summaryRetryFailed = document.getElementById('summary-retry-failed');
+        const groupSwitcher = document.getElementById('group-switcher');
+        const groupTabs = document.getElementById('group-tabs');
+        const tabSearchInput = document.getElementById('tab-search');
+        const tabsEmpty = document.getElementById('tabs-empty');
+        const groupTitle = document.getElementById('group-title');
+        const resultsWrapper = document.getElementById('results-wrapper');
+        const resultsBody = document.getElementById('results-body');
+        const errorSection = document.getElementById('errors');
+        const errorSummary = document.getElementById('error-summary');
+        const errorList = document.getElementById('error-list');
+
+        const PERIOD_LABEL_MAP = {
+            'One-time purchase': '一次性购买',
+            'Weekly': '按周订阅',
+            'Monthly': '按月订阅',
+            'Quarterly': '按季度订阅',
+            'Semi-annual': '半年订阅',
+            'Yearly': '按年订阅',
+            'Subscription': '订阅',
+        };
+
+        let appState = {
+            data: null,
+            activeGroup: null,
+            sort: { column: 'rank', direction: 'asc' },
+            filterTerms: [],
+        };
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const rawValue = document.getElementById('appId').value.trim();
+            if (!rawValue) {
+                window.alert('请输入合法的 App Store 链接或数字 ID');
+                return;
+            }
+
+            const extractedId = extractAppId(rawValue);
+            if (!extractedId) {
+                window.alert('未能从输入中识别出 App ID，请重新确认');
+                return;
+            }
+
+            const params = new URLSearchParams({ appId: extractedId });
+
+            toggleLoading(true);
+            resetView();
+
+            try {
+                const response = await fetch(`/api/prices?${params.toString()}`);
+                if (!response.ok) {
+                    const message = await response.text();
+                    throw new Error(message || `请求失败: ${response.status}`);
+                }
+                const payload = await response.json();
+                appState.data = payload;
+                appState.activeGroup = payload.groups?.[0]?.key || null;
+                renderSummary(payload);
+                renderTabs(payload);
+                renderTable();
+                renderErrors(payload);
+            } catch (error) {
+                console.error(error);
+                window.alert(`抓取失败：${error.message}`);
+            } finally {
+                toggleLoading(false);
+            }
+        });
+
+        groupTabs.addEventListener('click', (event) => {
+            const button = event.target.closest('button[data-group]');
+            if (!button) return;
+            appState.activeGroup = button.dataset.group;
+            renderTabs(appState.data);
+            renderTable();
+        });
+
+        tabSearchInput.addEventListener('input', () => {
+            const raw = tabSearchInput.value || '';
+            appState.filterTerms = raw
+                .split(',')
+                .map((term) => term.trim().toLowerCase())
+                .filter(Boolean);
+            const filtered = getFilteredGroups(appState.data?.groups || []);
+            if (filtered.length === 0) {
+                appState.activeGroup = null;
+            } else if (!filtered.some((group) => group.key === appState.activeGroup)) {
+                appState.activeGroup = filtered[0].key;
+            }
+            renderTabs(appState.data);
+            renderTable();
+        });
+
+        document.querySelectorAll('th.sortable').forEach((header) => {
+            header.addEventListener('click', () => {
+                const column = header.dataset.sort;
+                if (!column) return;
+                if (appState.sort.column === column) {
+                    appState.sort.direction = appState.sort.direction === 'asc' ? 'desc' : 'asc';
+                } else {
+                    appState.sort = { column, direction: column === 'plan' || column === 'country' ? 'asc' : 'asc' };
+                }
+                renderTable();
+            });
+        });
+
+        function toggleLoading(isLoading) {
+            loadingIndicator.style.display = isLoading ? 'block' : 'none';
+            form.querySelector('button[type="submit"]').disabled = isLoading;
+        }
+
+        function resetView() {
+            summarySection.hidden = true;
+            groupSwitcher.hidden = true;
+            resultsWrapper.hidden = true;
+            errorSection.hidden = true;
+            resultsBody.innerHTML = '';
+            if (groupTabs) {
+                groupTabs.innerHTML = '';
+            }
+            summaryAppName.textContent = '-';
+            summaryTotal.textContent = '0';
+            summarySuccess.textContent = '0';
+            summaryNotAvailable.textContent = '0';
+            summaryRetryFailed.textContent = '0';
+            tabSearchInput.value = '';
+            appState.filterTerms = [];
+            tabsEmpty.hidden = true;
+        }
+
+        function renderSummary(data) {
+            if (!data?.summary) return;
+            summarySection.hidden = false;
+            summaryAppName.textContent = data.appName || data.appId || '-';
+            summaryTotal.textContent = data.summary.countriesRequested;
+            summarySuccess.textContent = data.summary.countriesWithPrices;
+            summaryNotAvailable.textContent = data.summary.countriesNotAvailable ?? 0;
+            summaryRetryFailed.textContent = data.summary.countriesRetryFailed ?? 0;
+        }
+
+        function getFilteredGroups(groups) {
+            if (!appState.filterTerms.length) {
+                return groups;
+            }
+            return groups.filter((group) => {
+                const aliases = group.aliases || [];
+                const periods = group.periods?.map((period) => translatePeriod(period.priceFingerprint.periodLabel)) || [];
+                const haystack = `${[group.label || '', ...aliases, ...periods].join(' ')}`.toLowerCase();
+                return appState.filterTerms.every((term) => haystack.includes(term));
+            });
+        }
+
+        function renderTabs(data) {
+            const allGroups = data?.groups || [];
+            if (!allGroups.length) {
+                groupSwitcher.hidden = true;
+                return;
+            }
+            groupSwitcher.hidden = false;
+            const groups = getFilteredGroups(allGroups);
+            groupTabs.innerHTML = '';
+            tabsEmpty.hidden = groups.length > 0;
+            if (!groups.length) {
+                groupTitle.textContent = '价格分层';
+                return;
+            }
+            if (!appState.activeGroup || !groups.some((group) => group.key === appState.activeGroup)) {
+                appState.activeGroup = groups[0].key;
+            }
+            groups.forEach((group) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'tab-button' + (group.key === appState.activeGroup ? ' active' : '');
+                button.textContent = formatTabLabel(group);
+                button.dataset.group = group.key;
+                groupTabs.appendChild(button);
+            });
+            const active = groups.find((g) => g.key === appState.activeGroup) || groups[0];
+            groupTitle.textContent = active ? `${formatTabLabel(active)} 计划` : '价格分层';
+        }
+
+        function renderTable() {
+            const data = appState.data;
+            if (!data?.groups?.length) {
+                resultsWrapper.hidden = true;
+                return;
+            }
+
+            const groups = getFilteredGroups(data.groups);
+            if (!groups.length) {
+                resultsWrapper.hidden = true;
+                return;
+            }
+
+            const plan = groups.find((item) => item.key === appState.activeGroup) || groups[0];
+            if (!plan) {
+                resultsWrapper.hidden = true;
+                return;
+            }
+
+            const rows = [];
+            plan.periods.forEach((period) => {
+                const sortedCountries = [...period.countries].sort((a, b) => {
+                    const left = a.rmbPrice ?? Number.POSITIVE_INFINITY;
+                    const right = b.rmbPrice ?? Number.POSITIVE_INFINITY;
+                    if (left === right) {
+                        return a.countryCode.localeCompare(b.countryCode);
+                    }
+                    return left - right;
+                });
+                sortedCountries.forEach((country) => {
+                    rows.push({ period, country, plan });
+                });
+            });
+
+            const comparator = buildComparator(appState.sort.column, appState.sort.direction);
+            rows.sort(comparator);
+
+            const fragment = document.createDocumentFragment();
+            rows.forEach(({ period, country, plan }) => {
+                const tr = document.createElement('tr');
+
+                // rank column
+                const rankCell = document.createElement('td');
+                rankCell.textContent = `#${period.priceFingerprint.rank || '-'}`;
+                tr.appendChild(rankCell);
+
+                // plan column
+                const planCell = document.createElement('td');
+                planCell.innerHTML = `
+                    <div class="plan-title">
+                        ${escapeHtml(plan.label || period.primaryName || '未命名计划')}
+                        <span class="plan-tag">${translatePeriod(period.priceFingerprint.periodLabel)}</span>
+                    </div>
+                    <div class="plan-meta">
+                        <span>${renderRmbRange(period.priceFingerprint)}</span>
+                        ${period.aliases?.length ? `<span>别名：${period.aliases.map(escapeHtml).join(' / ')}</span>` : ''}
+                    </div>`;
+                tr.appendChild(planCell);
+
+                // country column
+                const countryCell = document.createElement('td');
+                const zhName = country.countryNameZh || country.countryName;
+                countryCell.innerHTML = `
+                    <div class="country-badge">
+                        <span class="country-code">${country.countryCode}</span>
+                        <div class="country-names">
+                            <span class="zh">${escapeHtml(zhName)}</span>
+                            <span class="muted">${escapeHtml(country.countryName || '')}</span>
+                        </div>
+                    </div>
+                    ${country.localizedName ? `<div class="muted">本地名称：${escapeHtml(country.localizedName)}</div>` : ''}
+                    ${country.storeUrl ? `<a class="country-link" href="${escapeHtml(country.storeUrl)}" target="_blank" rel="noopener noreferrer">前往 App Store</a>` : ''}
+                `;
+                tr.appendChild(countryCell);
+
+                // local price column
+                const localCell = document.createElement('td');
+                localCell.innerHTML = `
+                    <div class="currency">${country.priceString || safePrice(country)}</div>
+                    <div class="muted">${country.currencyCode}</div>
+                `;
+                tr.appendChild(localCell);
+
+                // RMB column
+                const rmbCell = document.createElement('td');
+                rmbCell.innerHTML = formatRmb(country.rmbPrice);
+                tr.appendChild(rmbCell);
+
+                fragment.appendChild(tr);
+            });
+
+            resultsBody.replaceChildren(fragment);
+            resultsWrapper.hidden = false;
+        }
+
+        function renderErrors(data) {
+            if (!data?.errors?.length) {
+                errorSection.hidden = true;
+                errorSummary.innerHTML = '';
+                errorList.innerHTML = '';
+                return;
+            }
+            errorSection.hidden = false;
+            
+            // 按错误类型分组
+            const errorsByType = {
+                not_available: [],
+                retry_failed: []
+            };
+            
+            data.errors.forEach((entry) => {
+                const type = entry.errorType || 'retry_failed';
+                if (errorsByType[type]) {
+                    errorsByType[type].push(entry);
+                }
+            });
+            
+            // 显示错误摘要
+            let summaryHtml = '';
+            if (errorsByType.not_available.length > 0) {
+                summaryHtml += `<div style="margin-bottom: 12px;"><strong>应用未上架地区 (${errorsByType.not_available.length}个):</strong> 这些地区没有该应用</div>`;
+            }
+            if (errorsByType.retry_failed.length > 0) {
+                summaryHtml += `<div style="margin-bottom: 12px;"><strong>重试后仍失败 (${errorsByType.retry_failed.length}个):</strong> 网络或服务器问题导致无法获取数据</div>`;
+            }
+            errorSummary.innerHTML = summaryHtml;
+            
+            // 显示详细错误列表
+            errorList.innerHTML = '';
+            data.errors.forEach((entry) => {
+                const li = document.createElement('li');
+                const nameZh = entry.countryNameZh || entry.countryName;
+                const typeLabel = entry.errorType === 'not_available' ? '[未上架]' : '[重试失败]';
+                li.textContent = `${typeLabel} ${entry.countryCode} - ${nameZh}: ${entry.error}`;
+                errorList.appendChild(li);
+            });
+        }
+
+        function buildComparator(column, direction) {
+            const dir = direction === 'desc' ? -1 : 1;
+            return (a, b) => {
+                let left;
+                let right;
+                switch (column) {
+                    case 'plan':
+                        left = (a.plan.label || '').toLowerCase();
+                        right = (b.plan.label || '').toLowerCase();
+                        break;
+                    case 'country':
+                        left = (a.country.countryName || '').toLowerCase();
+                        right = (b.country.countryName || '').toLowerCase();
+                        break;
+                    case 'rmb':
+                        left = a.country.rmbPrice ?? Number.POSITIVE_INFINITY;
+                        right = b.country.rmbPrice ?? Number.POSITIVE_INFINITY;
+                        break;
+                    case 'rank':
+                    default:
+                        left = a.period.priceFingerprint.rank ?? Number.POSITIVE_INFINITY;
+                        right = b.period.priceFingerprint.rank ?? Number.POSITIVE_INFINITY;
+                        break;
+                }
+
+                if (left < right) return -1 * dir;
+                if (left > right) return 1 * dir;
+                return 0;
+            };
+        }
+
+        function renderRmbRange(fingerprint) {
+            if (!fingerprint?.hasConversion || fingerprint.minRmb == null) {
+                return '暂无人民币折算';
+            }
+            const min = fingerprint.minRmb.toFixed(2);
+            const max = fingerprint.maxRmb?.toFixed(2);
+            if (max && Math.abs(fingerprint.maxRmb - fingerprint.minRmb) > 0.2) {
+                return `人民币区间：CNY ${min} - CNY ${max}`;
+            }
+            return `人民币参考：CNY ${min}`;
+        }
+
+        function formatRmb(value) {
+            if (value == null) {
+                return '<span class="muted">暂无</span>';
+            }
+            return `<span class="currency">CNY ${value.toFixed(2)}</span>`;
+        }
+
+        function safePrice(country) {
+            if (country.price != null) {
+                return `${country.price.toFixed(2)}`;
+            }
+            return '--';
+        }
+
+        function extractAppId(value) {
+            const trimmed = value.trim();
+            if (/^\d+$/.test(trimmed)) {
+                return trimmed;
+            }
+            const match = trimmed.match(/id(\d{5,})/i);
+            if (match) {
+                return match[1];
+            }
+            const digits = trimmed.replace(/\D+/g, ' ').trim().split(' ').filter(Boolean);
+            return digits.length === 1 ? digits[0] : null;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function translatePeriod(label) {
+            return PERIOD_LABEL_MAP[label] || label || '订阅';
+        }
+
+        function formatTabLabel(group) {
+            const name = group.label || '计划';
+            const periods = (group.periods || []).map((period) => translatePeriod(period.priceFingerprint.periodLabel));
+            const unique = [...new Set(periods)].filter(Boolean);
+            return unique.length ? `${name}（${unique.join(' / ')}）` : name;
+        }
+    </script>
+</body>
+</html>

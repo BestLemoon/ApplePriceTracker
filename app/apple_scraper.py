@@ -1,35 +1,50 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import random
 import statistics
+import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Dict, Iterable, List, Optional, Tuple
 from urllib.parse import parse_qs
 
 import httpx
-from bs4 import BeautifulSoup
-import time
 
 from .config import get_all_country_codes, get_country_names, get_country_names_zh
+
+# Simple in-memory cache for recent results
+_result_cache: Dict[str, Tuple[float, Dict[str, object]]] = {}
+CACHE_TTL = 300.0  # 5 minutes cache
 
 logger = logging.getLogger(__name__)
 
 APPLE_APP_URL_TEMPLATE = "https://apps.apple.com/{country}/app/id{app_id}"
-USER_AGENT = (
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36"
+APPLE_API_URL_TEMPLATE = "https://amp-api-edge.apps.apple.com/v1/catalog/{country}/apps/{app_id}"
+APPLE_MEDIA_API_TOKEN = (
+    "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6IlU4UlRZVjVaRFMifQ."
+    "eyJpc3MiOiI3TktaMlZQNDhaIiwiaWF0IjoxNzYyMjA4NTM1LCJleHAiOjE3Njk0NjYxMzUs"
+    "InJvb3RfaHR0cHNfb3JpZ2luIjpbImFwcGxlLmNvbSJdfQ."
+    "WlzTtQi3vqVVcYUfRzXBSYEfvOMAFjcEhMuBPiS2gGqDEh5nPswnPkQ_H69FeXKjFsnCHahjSHVtojhNwNVU_g"
 )
-DEFAULT_CONCURRENCY = 4
+USER_AGENTS = [
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_1) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15",
+]
+DEFAULT_CONCURRENCY = 3  # Balanced for speed and reliability
 REQUEST_TIMEOUT = httpx.Timeout(30.0, connect=10.0)
-MAX_RETRIES = 5
-INITIAL_BACKOFF = 1.0
-MAX_BACKOFF = 12.0
-REQUEST_THROTTLE_INTERVAL = 0.35
-REQUEST_THROTTLE_JITTER = 0.35
+MAX_RETRIES = 3  # Reduced retries, fail faster
+INITIAL_BACKOFF = 1.5
+MAX_BACKOFF = 20.0
+REQUEST_THROTTLE_INTERVAL = 0.5  # Faster than before
+REQUEST_THROTTLE_JITTER = 0.3
+APPLE_API_INCLUDE = "top-in-apps"
+# Batch processing settings
+BATCH_SIZE = 20  # Process countries in batches
+BATCH_DELAY = 2.0  # Delay between batches to avoid sustained rate limits
 
 
 @dataclass
@@ -65,10 +80,46 @@ class CountryResult:
     error_type: Optional[str] = None  # "not_available", "retry_failed", "other"
 
 
+class AdaptiveRateLimiter:
+    """Dynamically adjust request rate based on 429 responses."""
+    
+    def __init__(self, initial_interval: float = REQUEST_THROTTLE_INTERVAL):
+        self.interval = initial_interval
+        self.min_interval = 0.2
+        self.max_interval = 2.0
+        self.recent_429_count = 0
+        self.lock = asyncio.Lock()
+    
+    async def wait(self):
+        """Wait before making next request."""
+        async with self.lock:
+            jitter = random.uniform(0, REQUEST_THROTTLE_JITTER)
+            await asyncio.sleep(self.interval + jitter)
+    
+    def on_success(self):
+        """Gradually speed up on success."""
+        self.recent_429_count = max(0, self.recent_429_count - 1)
+        if self.recent_429_count == 0:
+            # Speed up by 10%
+            self.interval = max(self.min_interval, self.interval * 0.9)
+    
+    def on_429(self):
+        """Slow down immediately on 429."""
+        self.recent_429_count += 1
+        # Slow down by 50%
+        self.interval = min(self.max_interval, self.interval * 1.5)
+        logger.info("Rate limiter adjusted: interval now %.2fs due to 429", self.interval)
+
+
+def get_random_user_agent() -> str:
+    """Get a random user agent to avoid detection."""
+    return random.choice(USER_AGENTS)
+
+
 async def fetch_exchange_rates(base_currency: str = "CNY") -> Dict[str, float]:
     """Fetch conversion rates relative to the base currency."""
     url = f"https://open.er-api.com/v6/latest/{base_currency}"
-    async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT, headers={"User-Agent": USER_AGENT}) as client:
+    async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT, headers={"User-Agent": get_random_user_agent()}) as client:
         response = await client.get(url)
         response.raise_for_status()
         payload = response.json()
@@ -78,17 +129,102 @@ async def fetch_exchange_rates(base_currency: str = "CNY") -> Dict[str, float]:
     return rates
 
 
-async def fetch_country_page(client: httpx.AsyncClient, app_id: str, country_code: str) -> CountryResult:
-    url = APPLE_APP_URL_TEMPLATE.format(country=country_code, app_id=app_id)
-    headers = {
-        "User-Agent": USER_AGENT,
+def _build_api_headers(country_code: str, app_id: str) -> Dict[str, str]:
+    storefront = country_code.lower()
+    return {
+        "Authorization": f"Bearer {APPLE_MEDIA_API_TOKEN}",
+        "Origin": "https://apps.apple.com",
+        "Referer": APPLE_APP_URL_TEMPLATE.format(country=storefront, app_id=app_id),
+        "Accept": "application/json",
         "Accept-Language": f"en-{country_code.upper()},en;q=0.8",
+        "Accept-Encoding": "gzip, deflate, br",
+        "User-Agent": get_random_user_agent(),
     }
+
+
+def _extract_description(raw_value: object) -> Optional[str]:
+    if isinstance(raw_value, dict):
+        standard = raw_value.get("standard")
+        if isinstance(standard, str):
+            return standard.strip() or None
+    if isinstance(raw_value, str):
+        return raw_value.strip() or None
+    return None
+
+
+def parse_api_offers(
+    entries: List[dict],
+    country_code: str,
+    app_id: str,
+) -> List[OfferPrice]:
+    offers: List[OfferPrice] = []
+    country_name = get_country_names(country_code)
+    country_name_zh = get_country_names_zh(country_code)
+
+    for item in entries:
+        attributes = item.get("attributes") or {}
+        localized_name = attributes.get("name")
+        description = _extract_description(attributes.get("description"))
+        is_subscription = bool(attributes.get("isSubscription"))
+        base_offer_name = attributes.get("offerName")
+        subscription_group_id = attributes.get("subscriptionFamilyId")
+        subscription_group_name = attributes.get("subscriptionFamilyName")
+        item_identifier = item.get("id")
+
+        for offer in attributes.get("offers") or []:
+            price = offer.get("price")
+            currency_code = offer.get("currencyCode")
+            if price is None or currency_code is None:
+                continue
+
+            buy_params = offer.get("buyParams") or ""
+            params = parse_qs(buy_params)
+            canonical_id = params.get("salableAdamId", [item_identifier])[0]
+            if not canonical_id:
+                canonical_id = base_offer_name or localized_name or "unknown"
+
+            offers.append(
+                OfferPrice(
+                    country_code=country_code,
+                    country_name=country_name,
+                    country_name_zh=country_name_zh,
+                    localized_name=localized_name,
+                    description=description,
+                    currency_code=currency_code,
+                    price=float(price),
+                    price_string=offer.get("priceString"),
+                    price_formatted=offer.get("priceFormatted"),
+                    buy_params=buy_params,
+                    is_subscription=is_subscription,
+                    subscription_period=offer.get("recurringSubscriptionPeriod"),
+                    offer_name=base_offer_name,
+                    canonical_id=canonical_id,
+                    subscription_group_id=subscription_group_id,
+                    subscription_group_name=subscription_group_name,
+                    app_id=app_id,
+                )
+            )
+
+    return offers
+
+
+async def fetch_country_page(
+    client: httpx.AsyncClient, 
+    app_id: str, 
+    country_code: str,
+    rate_limiter: Optional[AdaptiveRateLimiter] = None,
+) -> CountryResult:
+    url = APPLE_API_URL_TEMPLATE.format(country=country_code.lower(), app_id=app_id)
+    params = {
+        "platform": "web",
+        "include": APPLE_API_INCLUDE,
+    }
+    headers = _build_api_headers(country_code, app_id)
 
     backoff = INITIAL_BACKOFF
     for attempt in range(1, MAX_RETRIES + 1):
         try:
-            response = await client.get(url, headers=headers)
+            response = await client.get(url, params=params, headers=headers)
         except httpx.RequestError as exc:
             logger.warning(
                 "Request error for app %s storefront %s (attempt %s/%s): %s",
@@ -113,12 +249,19 @@ async def fetch_country_page(client: httpx.AsyncClient, app_id: str, country_cod
         status = response.status_code
 
         if status == httpx.codes.TOO_MANY_REQUESTS:
+            # Notify rate limiter
+            if rate_limiter:
+                rate_limiter.on_429()
+            
+            # Use exponential backoff for 429 errors with longer wait times
+            wait_time = min(backoff * 3, MAX_BACKOFF) + random.uniform(1, 3)
             logger.warning(
-                "App %s storefront %s responded with 429 (attempt %s/%s); backing off",
+                "App %s storefront %s responded with 429 (attempt %s/%s); backing off for %.2f seconds",
                 app_id,
                 country_code.upper(),
                 attempt,
                 MAX_RETRIES,
+                wait_time,
             )
             if attempt == MAX_RETRIES:
                 return CountryResult(
@@ -129,7 +272,8 @@ async def fetch_country_page(client: httpx.AsyncClient, app_id: str, country_cod
                     error="HTTP 429",
                     error_type="retry_failed",
                 )
-            await asyncio.sleep(5.0)
+            await asyncio.sleep(wait_time)
+            backoff = min(backoff * 2, MAX_BACKOFF)
             continue
 
         if 500 <= status < 600:
@@ -185,7 +329,45 @@ async def fetch_country_page(client: httpx.AsyncClient, app_id: str, country_cod
                 error_type="other",
             )
 
-        offers = parse_in_app_offers(response.text, country_code, app_id)
+        try:
+            payload = response.json()
+        except ValueError as exc:  # pragma: no cover - defensive
+            logger.debug(
+                "Failed to decode Apple API payload for app %s storefront %s: %s",
+                app_id,
+                country_code.upper(),
+                exc,
+            )
+            return CountryResult(
+                country_code=country_code,
+                success=False,
+                offers=[],
+                status_code=status,
+                error="Invalid JSON payload",
+                error_type="other",
+            )
+
+        data = payload.get("data") or []
+        if not data:
+            logger.info(
+                "App %s storefront %s returned without data payload",
+                app_id,
+                country_code.upper(),
+            )
+            return CountryResult(
+                country_code=country_code,
+                success=False,
+                offers=[],
+                status_code=status,
+                error="Empty API response",
+                error_type="other",
+            )
+
+        relationships = data[0].get("relationships") or {}
+        top_in_apps = relationships.get(APPLE_API_INCLUDE) or {}
+        entries = top_in_apps.get("data") or []
+
+        offers = parse_api_offers(entries, country_code, app_id)
         if not offers:
             logger.info(
                 "App %s storefront %s returned without in-app purchase payload",
@@ -201,6 +383,10 @@ async def fetch_country_page(client: httpx.AsyncClient, app_id: str, country_cod
                 error_type="other",
             )
 
+        # Notify rate limiter of success
+        if rate_limiter:
+            rate_limiter.on_success()
+        
         return CountryResult(
             country_code=country_code,
             success=True,
@@ -216,72 +402,6 @@ async def fetch_country_page(client: httpx.AsyncClient, app_id: str, country_cod
         error="Exceeded retries",
         error_type="retry_failed",
     )
-
-
-def parse_in_app_offers(html: str, country_code: str, app_id: str) -> List[OfferPrice]:
-    soup = BeautifulSoup(html, "html.parser")
-    script = soup.find("script", id="shoebox-media-api-cache-apps")
-    if not script or not script.string:
-        return []
-
-    try:
-        outer = json.loads(script.string)
-        if not outer:
-            return []
-        first_key = next(iter(outer))
-        payload = json.loads(outer[first_key])
-    except (json.JSONDecodeError, StopIteration) as exc:
-        logger.debug("Failed to decode Apple payload for %s: %s", country_code, exc)
-        return []
-
-    offers: List[OfferPrice] = []
-    for node in payload.get("d", []):
-        relationships = node.get("relationships", {})
-        top_in_apps = relationships.get("top-in-apps", {})
-        for entry in top_in_apps.get("data", []):
-            attributes = entry.get("attributes", {})
-            offer_list = attributes.get("offers") or []
-            for offer in offer_list:
-                buy_params = offer.get("buyParams", "")
-                params = parse_qs(buy_params)
-                canonical_id = params.get("salableAdamId", [None])[0]
-                offer_name = params.get("offerName", [offer.get("offerName")])[0]
-                price = offer.get("price")
-                currency_code = offer.get("currencyCode")
-                price_string = offer.get("priceString")
-                price_formatted = offer.get("priceFormatted")
-                localized_name = attributes.get("name")
-                description = attributes.get("description")
-                subscription_period = offer.get("recurringSubscriptionPeriod")
-                is_subscription = bool(attributes.get("isSubscription"))
-                group_id = attributes.get("subscriptionFamilyId")
-                group_name = attributes.get("subscriptionFamilyName")
-
-                if price is None or currency_code is None:
-                    continue
-
-                offers.append(
-                    OfferPrice(
-                        country_code=country_code,
-                        country_name=get_country_names(country_code),
-                        country_name_zh=get_country_names_zh(country_code),
-                        localized_name=localized_name,
-                        description=description,
-                        currency_code=currency_code,
-                        price=float(price),
-                        price_string=price_string,
-                        price_formatted=price_formatted,
-                        buy_params=buy_params,
-                        is_subscription=is_subscription,
-                        subscription_period=subscription_period,
-                        offer_name=offer_name,
-                        canonical_id=canonical_id or (offer_name or localized_name or "unknown"),
-                        subscription_group_id=group_id,
-                        subscription_group_name=group_name,
-                        app_id=app_id,
-                    )
-                )
-    return offers
 
 
 def classify_subscription_period(offer: OfferPrice) -> Tuple[str, str]:
@@ -400,43 +520,58 @@ async def gather_offers(
     concurrency: int = DEFAULT_CONCURRENCY,
 ) -> tuple[Dict[str, List[OfferPrice]], List[CountryResult]]:
     countries_to_process = list(countries or get_all_country_codes())
+    
+    # Shuffle countries to distribute load across different regions
+    random.shuffle(countries_to_process)
 
     connector_limits = httpx.Limits(max_keepalive_connections=concurrency, max_connections=concurrency * 2)
+    rate_limiter = AdaptiveRateLimiter()
+    
     async with httpx.AsyncClient(
         timeout=REQUEST_TIMEOUT,
         limits=connector_limits,
-        headers={"User-Agent": USER_AGENT},
+        headers={"User-Agent": get_random_user_agent()},
         follow_redirects=True,
     ) as client:
         semaphore = asyncio.Semaphore(concurrency)
-        throttle_lock = asyncio.Lock()
-        last_request_time = 0.0
-        tasks = []
-
-        async def throttle_request() -> None:
-            nonlocal last_request_time
-            async with throttle_lock:
-                now = time.monotonic()
-                wait = REQUEST_THROTTLE_INTERVAL - (now - last_request_time)
-                if wait > 0:
-                    await asyncio.sleep(wait)
-                await asyncio.sleep(random.uniform(0, REQUEST_THROTTLE_JITTER))
-                last_request_time = time.monotonic()
-
+        all_results: List[CountryResult] = []
+        
         async def worker(code: str) -> CountryResult:
             async with semaphore:
-                await throttle_request()
-                return await fetch_country_page(client, app_id, code)
+                await rate_limiter.wait()
+                return await fetch_country_page(client, app_id, code, rate_limiter)
 
-        for code in countries_to_process:
-            tasks.append(asyncio.create_task(worker(code)))
-
-        results = await asyncio.gather(*tasks)
+        # Process in batches to avoid sustained rate limiting
+        for batch_idx in range(0, len(countries_to_process), BATCH_SIZE):
+            batch = countries_to_process[batch_idx:batch_idx + BATCH_SIZE]
+            batch_num = (batch_idx // BATCH_SIZE) + 1
+            total_batches = (len(countries_to_process) + BATCH_SIZE - 1) // BATCH_SIZE
+            
+            logger.info(
+                "Processing batch %d/%d (%d countries, current rate: %.2fs/request)",
+                batch_num,
+                total_batches,
+                len(batch),
+                rate_limiter.interval,
+            )
+            
+            tasks = [asyncio.create_task(worker(code)) for code in batch]
+            batch_results = await asyncio.gather(*tasks)
+            all_results.extend(batch_results)
+            
+            # Count 429 errors in this batch
+            batch_429_count = sum(1 for r in batch_results if r.status_code == 429)
+            if batch_429_count > 0:
+                logger.warning("Batch had %d 429 errors", batch_429_count)
+            
+            # Delay between batches (except for last batch)
+            if batch_idx + BATCH_SIZE < len(countries_to_process):
+                await asyncio.sleep(BATCH_DELAY)
 
     offers_by_country: List[CountryResult] = []
     aggregated: Dict[str, List[OfferPrice]] = {}
 
-    for result in results:
+    for result in all_results:
         offers_by_country.append(result)
         if not result.success:
             continue
@@ -465,24 +600,30 @@ def apply_rmb_conversion(offers: Dict[str, List[OfferPrice]], rates: Dict[str, f
 
 async def get_app_name(app_id: str) -> Optional[str]:
     """Get app name by trying US first, then CN as fallback."""
-    for country in ["us", "cn"]:
-        try:
-            url = APPLE_APP_URL_TEMPLATE.format(country=country, app_id=app_id)
-            async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT, headers={"User-Agent": USER_AGENT}) as client:
-                response = await client.get(url)
-                if response.status_code == 200:
-                    soup = BeautifulSoup(response.text, "html.parser")
-                    # Try to find app name in various places
-                    title_tag = soup.find("h1", {"data-test-id": "product-title"})
-                    if title_tag:
-                        return title_tag.get_text().strip()
-                    
-                    # Fallback to meta title
-                    meta_title = soup.find("meta", property="og:title")
-                    if meta_title:
-                        return meta_title.get("content", "").strip()
-        except Exception:
-            continue
+    params = {"platform": "web"}
+    async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT, headers={"User-Agent": get_random_user_agent()}) as client:
+        for country in ["us", "cn"]:
+            try:
+                response = await client.get(
+                    APPLE_API_URL_TEMPLATE.format(country=country, app_id=app_id),
+                    params=params,
+                    headers=_build_api_headers(country, app_id),
+                )
+            except httpx.HTTPError:
+                continue
+            if response.status_code != httpx.codes.OK:
+                continue
+            try:
+                payload = response.json()
+            except ValueError:
+                continue
+            data = payload.get("data") or []
+            if not data:
+                continue
+            attributes = data[0].get("attributes") or {}
+            name = attributes.get("name")
+            if isinstance(name, str) and name.strip():
+                return name.strip()
     return None
 
 
@@ -491,7 +632,20 @@ async def scrape_app_store_prices(
     *,
     countries: Optional[Iterable[str]] = None,
     concurrency: int = DEFAULT_CONCURRENCY,
+    use_cache: bool = True,
 ) -> Dict[str, object]:
+    # Check cache first
+    cache_key = f"{app_id}:{sorted(countries) if countries else 'all'}"
+    if use_cache and cache_key in _result_cache:
+        cached_time, cached_result = _result_cache[cache_key]
+        age = time.time() - cached_time
+        if age < CACHE_TTL:
+            logger.info("Using cached result for app %s (age: %.1fs)", app_id, age)
+            return cached_result
+        else:
+            # Clean up expired cache
+            del _result_cache[cache_key]
+    
     # Get app name first
     app_name = await get_app_name(app_id)
     
@@ -593,7 +747,8 @@ async def scrape_app_store_prices(
             f"{item.country_code.upper()}: {item.error or 'unknown'}" for item in failed_results[:10]
         )
         logger.info("Failure sample: %s", preview)
-    return {
+    
+    result = {
         "appId": app_id,
         "appName": app_name,
         "groups": offers_payload,
@@ -606,3 +761,14 @@ async def scrape_app_store_prices(
         },
         "errors": error_reports,
     }
+    
+    # Cache the result
+    if use_cache:
+        _result_cache[cache_key] = (time.time(), result)
+        # Clean old cache entries (keep only last 50)
+        if len(_result_cache) > 50:
+            oldest_keys = sorted(_result_cache.keys(), key=lambda k: _result_cache[k][0])[:10]
+            for old_key in oldest_keys:
+                del _result_cache[old_key]
+    
+    return result

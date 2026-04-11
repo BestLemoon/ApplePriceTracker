@@ -11,15 +11,12 @@
             --bg: #f5f5f7;
             --panel-solid: #ffffff;
             --surface-muted: #fbfbfd;
-            --surface-dark: #000000;
-            --surface-dark-raised: #1d1d1f;
+            --hero-surface: linear-gradient(180deg, #ffffff 0%, #f7f7fa 100%);
             --line: rgba(29, 29, 31, 0.08);
             --line-strong: rgba(29, 29, 31, 0.16);
             --text: #1d1d1f;
             --muted: #6e6e73;
             --muted-strong: rgba(0, 0, 0, 0.8);
-            --text-inverse: #ffffff;
-            --muted-inverse: rgba(255, 255, 255, 0.8);
             --accent: #0071e3;
             --accent-link: #0066cc;
             --danger: #b42318;
@@ -70,28 +67,29 @@
             margin-bottom: 28px;
             padding: 14px 20px;
             border-radius: 999px;
-            background: rgba(29, 29, 31, 0.86);
-            backdrop-filter: saturate(180%) blur(20px);
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid rgba(29, 29, 31, 0.06);
+            backdrop-filter: saturate(180%) blur(18px);
             opacity: 0;
             transform: translateY(12px);
             animation: riseIn 600ms ease forwards;
         }
 
         .brand {
-            color: var(--text-inverse);
+            color: var(--text);
             font-size: 0.78rem;
             font-weight: 500;
             letter-spacing: -0.012em;
         }
 
         .brand span {
-            color: rgba(255, 255, 255, 0.72);
+            color: var(--muted);
             font-weight: 500;
         }
 
         .topbar-note {
             font-size: 0.78rem;
-            color: rgba(255, 255, 255, 0.72);
+            color: var(--muted);
         }
 
         .hero {
@@ -101,8 +99,8 @@
             align-items: center;
             padding: 64px 52px 58px;
             border-radius: var(--radius-xl);
-            background: var(--surface-dark);
-            border: none;
+            background: var(--hero-surface);
+            border: 1px solid rgba(255, 255, 255, 0.96);
             box-shadow: var(--shadow);
             opacity: 0;
             transform: translateY(18px);
@@ -115,7 +113,7 @@
 
         .hero-copy h1 {
             margin: 0;
-            color: var(--text-inverse);
+            color: var(--text);
             font-size: clamp(3.15rem, 7vw, 5.5rem);
             line-height: 1.07;
             letter-spacing: -0.055em;
@@ -136,7 +134,7 @@
             font-size: 1.06rem;
             line-height: 1.47;
             letter-spacing: -0.02em;
-            color: var(--muted-inverse);
+            color: var(--muted);
         }
 
         .hero-side {
@@ -154,9 +152,8 @@
             margin-bottom: 20px;
             padding: 7px 14px;
             border-radius: 999px;
-            background: transparent;
-            border: 1px solid rgba(255, 255, 255, 0.28);
-            color: var(--text-inverse);
+            background: rgba(0, 113, 227, 0.08);
+            color: var(--accent);
             font-size: 0.88rem;
             font-weight: 600;
             letter-spacing: -0.01em;
@@ -164,7 +161,7 @@
 
         .hero-side-label {
             margin: 0;
-            color: rgba(255, 255, 255, 0.62);
+            color: var(--muted);
             font-size: 0.74rem;
             letter-spacing: 0.14em;
             text-transform: uppercase;
@@ -172,7 +169,7 @@
 
         .hero-side-title {
             margin: 0;
-            color: var(--text-inverse);
+            color: var(--text);
             font-size: 1.75rem;
             line-height: 1.1;
             letter-spacing: -0.04em;
@@ -189,8 +186,8 @@
 
         .hero-list li {
             padding-top: 14px;
-            border-top: 1px solid rgba(255, 255, 255, 0.14);
-            color: var(--muted-inverse);
+            border-top: 1px solid rgba(29, 29, 31, 0.08);
+            color: var(--muted);
             font-size: 0.96rem;
             line-height: 1.55;
         }
@@ -198,7 +195,7 @@
         .hero-list strong {
             display: block;
             margin-bottom: 5px;
-            color: var(--text-inverse);
+            color: var(--text);
             font-weight: 600;
         }
 

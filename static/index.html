@@ -3,915 +3,1077 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>苹果内购价格雷达</title>
+    <title>苹果内购低价区雷达</title>
+    <link rel="icon" href="/static/favicon.ico">
     <style>
         :root {
-            color-scheme: dark;
-            --bg-gradient: radial-gradient(circle at 20% 20%, rgba(72, 149, 239, 0.45), transparent 55%),
-                             radial-gradient(circle at 80% 10%, rgba(155, 126, 255, 0.45), transparent 55%),
-                             radial-gradient(circle at 50% 80%, rgba(0, 225, 190, 0.4), transparent 55%),
-                             linear-gradient(135deg, #050816 0%, #0b1026 45%, #090c20 100%);
-            --glass-bg: rgba(12, 16, 36, 0.72);
-            --glass-border: rgba(120, 165, 255, 0.22);
-            --highlight: #48e1c6;
-            --highlight-soft: rgba(72, 225, 198, 0.18);
-            --text-strong: #f5f8ff;
-            --text-soft: #9db0d4;
-            --danger: #ff5f7a;
-            --warning: #ffd67a;
-            --card-radius: 18px;
-            font-family: "SF Pro Display", "Segoe UI", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+            color-scheme: light;
+            --bg: #f5f5f7;
+            --panel-solid: #ffffff;
+            --surface-muted: #fbfbfd;
+            --surface-dark: #000000;
+            --surface-dark-raised: #1d1d1f;
+            --line: rgba(29, 29, 31, 0.08);
+            --line-strong: rgba(29, 29, 31, 0.16);
+            --text: #1d1d1f;
+            --muted: #6e6e73;
+            --muted-strong: rgba(0, 0, 0, 0.8);
+            --text-inverse: #ffffff;
+            --muted-inverse: rgba(255, 255, 255, 0.8);
+            --accent: #0071e3;
+            --accent-link: #0066cc;
+            --danger: #b42318;
+            --success: #067647;
+            --shadow: 0 20px 50px rgba(0, 0, 0, 0.08);
+            --radius-xl: 32px;
+            --radius-lg: 24px;
+            --radius-md: 18px;
+            --radius-sm: 14px;
+            font-family: "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
         }
 
-        body {
-            background: var(--bg-gradient);
-            min-height: 100vh;
-            margin: 0;
-            color: var(--text-soft);
-            display: flex;
-            justify-content: center;
-            padding: 60px 24px 80px;
+        * {
             box-sizing: border-box;
         }
 
-        h1, h2 {
-            color: var(--text-strong);
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
             margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            padding: 28px 18px 56px;
         }
 
         a {
-            color: var(--highlight);
+            color: var(--accent-link);
+            text-decoration: none;
         }
 
-        .shell {
-            width: min(1100px, 100%);
-            background: var(--glass-bg);
-            border: 1px solid var(--glass-border);
-            border-radius: var(--card-radius);
-            padding: 40px 48px 56px;
-            box-shadow: 0 24px 80px rgba(5, 8, 30, 0.65);
-            backdrop-filter: blur(20px);
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .page {
+            width: min(1180px, 100%);
+            margin: 0 auto;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 28px;
+            padding: 14px 20px;
+            border-radius: 999px;
+            background: rgba(29, 29, 31, 0.86);
+            backdrop-filter: saturate(180%) blur(20px);
+            opacity: 0;
+            transform: translateY(12px);
+            animation: riseIn 600ms ease forwards;
+        }
+
+        .brand {
+            color: var(--text-inverse);
+            font-size: 0.78rem;
+            font-weight: 500;
+            letter-spacing: -0.012em;
+        }
+
+        .brand span {
+            color: rgba(255, 255, 255, 0.72);
+            font-weight: 500;
+        }
+
+        .topbar-note {
+            font-size: 0.78rem;
+            color: rgba(255, 255, 255, 0.72);
         }
 
         .hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1.18fr) minmax(280px, 0.82fr);
+            gap: 56px;
+            align-items: center;
+            padding: 64px 52px 58px;
+            border-radius: var(--radius-xl);
+            background: var(--surface-dark);
+            border: none;
+            box-shadow: var(--shadow);
+            opacity: 0;
+            transform: translateY(18px);
+            animation: riseIn 720ms ease 80ms forwards;
+        }
+
+        .hero-copy {
+            max-width: 760px;
+        }
+
+        .hero-copy h1 {
+            margin: 0;
+            color: var(--text-inverse);
+            font-size: clamp(3.15rem, 7vw, 5.5rem);
+            line-height: 1.07;
+            letter-spacing: -0.055em;
+            font-weight: 600;
+        }
+
+        .hero-copy h1 span {
+            display: block;
+        }
+
+        .hero-copy h1 span + span {
+            margin-top: 0.08em;
+        }
+
+        .hero-copy p {
+            max-width: 540px;
+            margin: 22px 0 0;
+            font-size: 1.06rem;
+            line-height: 1.47;
+            letter-spacing: -0.02em;
+            color: var(--muted-inverse);
+        }
+
+        .hero-side {
+            align-self: stretch;
             display: flex;
             flex-direction: column;
-            gap: 12px;
-            margin-bottom: 32px;
+            justify-content: center;
+            gap: 22px;
         }
 
-        .hero h1 {
-            font-size: 2.4rem;
-            letter-spacing: 0.02em;
+        .hero-chip {
+            display: inline-flex;
+            align-items: center;
+            width: fit-content;
+            margin-bottom: 20px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            color: var(--text-inverse);
+            font-size: 0.88rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
         }
 
-        .hero p {
-            max-width: 720px;
-            line-height: 1.6;
+        .hero-side-label {
             margin: 0;
+            color: rgba(255, 255, 255, 0.62);
+            font-size: 0.74rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+
+        .hero-side-title {
+            margin: 0;
+            color: var(--text-inverse);
+            font-size: 1.75rem;
+            line-height: 1.1;
+            letter-spacing: -0.04em;
+            font-weight: 600;
+        }
+
+        .hero-list {
+            display: grid;
+            gap: 18px;
+            padding: 0;
+            margin: 0;
+            list-style: none;
+        }
+
+        .hero-list li {
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
+            color: var(--muted-inverse);
+            font-size: 0.96rem;
+            line-height: 1.55;
+        }
+
+        .hero-list strong {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--text-inverse);
+            font-weight: 600;
+        }
+
+        .control-panel {
+            margin-top: 18px;
+            padding: 28px 30px;
+            border-radius: var(--radius-lg);
+            background: var(--panel-solid);
+            border: none;
+            box-shadow: none;
+            opacity: 0;
+            transform: translateY(18px);
+            animation: riseIn 720ms ease 160ms forwards;
         }
 
         form {
             display: grid;
-            gap: 16px;
-            margin-bottom: 28px;
+            gap: 14px;
+        }
+
+        .field-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 12px;
+            align-items: end;
         }
 
         label {
             display: block;
-            font-size: 0.95rem;
-            letter-spacing: 0.02em;
-            color: var(--text-strong);
+            margin-bottom: 10px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--muted-strong);
         }
 
         input[type="text"] {
             width: 100%;
-            padding: 16px;
-            border-radius: 14px;
-            border: 1px solid rgba(120, 165, 255, 0.25);
-            background: rgba(9, 14, 26, 0.72);
-            color: var(--text-strong);
+            height: 56px;
+            padding: 0 18px;
+            border-radius: 999px;
+            border: 1px solid var(--line-strong);
+            background: #fafafc;
+            color: var(--text);
             font-size: 1rem;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
         }
 
         input[type="text"]:focus {
             outline: none;
-            border-color: var(--highlight);
-            box-shadow: 0 0 0 3px rgba(72, 225, 198, 0.15);
+            border-color: rgba(0, 113, 227, 0.32);
+            box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.12);
+            background: #fff;
         }
 
-        button[type="submit"] {
-            background: linear-gradient(135deg, #36d6ff 0%, #22e1c4 100%);
-            color: #02121a;
+        button {
+            font: inherit;
             border: none;
-            border-radius: 14px;
-            padding: 14px 20px;
-            font-size: 1.05rem;
-            font-weight: 600;
             cursor: pointer;
-            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            transition: transform 180ms ease, box-shadow 180ms ease, opacity 180ms ease, background 180ms ease;
         }
 
-        button[type="submit"]:hover {
+        button:hover:not(:disabled) {
             transform: translateY(-1px);
-            box-shadow: 0 18px 35px rgba(34, 225, 196, 0.28);
-            filter: saturate(1.1);
         }
 
-        button[type="submit"]:disabled {
-            opacity: 0.55;
+        button:disabled {
+            opacity: 0.56;
             cursor: progress;
         }
 
-        .hint {
-            font-size: 0.9rem;
-            color: var(--text-soft);
+        .primary-button {
+            height: 44px;
+            padding: 0 18px;
+            border-radius: 999px;
+            background: var(--accent);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 400;
+            box-shadow: none;
+        }
+
+        .secondary-button {
+            height: 42px;
+            padding: 0 16px;
+            border-radius: 999px;
+            background: transparent;
+            color: var(--accent-link);
+            border: 1px solid rgba(0, 102, 204, 0.32);
+        }
+
+        .microcopy {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 14px;
         }
 
         .loading {
-            margin-top: 12px;
-            padding: 14px 16px;
-            border-radius: 12px;
-            background: rgba(50, 88, 140, 0.25);
-            border: 1px solid rgba(100, 150, 240, 0.28);
             display: none;
+            margin-top: 14px;
+            padding: 14px 16px;
+            border-radius: var(--radius-md);
+            background: var(--surface-muted);
+            color: var(--text);
+            border: 1px solid var(--line);
+        }
+
+        .section {
+            margin-top: 16px;
+            opacity: 0;
+            transform: translateY(18px);
+            animation: riseIn 720ms ease forwards;
+        }
+
+        .summary-section {
+            animation-delay: 220ms;
+        }
+
+        .scan-section {
+            animation-delay: 280ms;
+        }
+
+        .offers-section {
+            animation-delay: 340ms;
+        }
+
+        .baseline-section {
+            animation-delay: 400ms;
+        }
+
+        .errors-section {
+            animation-delay: 460ms;
         }
 
         .summary-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 18px;
-            margin: 36px 0 18px;
+            gap: 10px;
         }
 
-        .summary-card {
-            padding: 18px 20px;
-            border-radius: 18px;
-            background: rgba(10, 18, 32, 0.75);
-            border: 1px solid rgba(120, 165, 255, 0.18);
-            box-shadow: inset 0 0 0 1px rgba(120, 165, 255, 0.08);
+        .metric {
+            min-height: 116px;
+            padding: 22px 20px;
+            border-radius: var(--radius-lg);
+            background: var(--panel-solid);
+            border: none;
+            box-shadow: none;
         }
 
-        .summary-card .label {
+        .metric .label {
             font-size: 0.78rem;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: rgba(157, 176, 212, 0.68);
+            color: var(--muted);
         }
 
-        .summary-card .value {
-            margin-top: 10px;
+        .metric .value {
+            margin-top: 12px;
             font-size: 1.6rem;
+            line-height: 1.1;
+            letter-spacing: -0.03em;
             font-weight: 600;
-            color: var(--highlight);
+            color: var(--text);
+        }
+
+        .section-shell {
+            padding: 22px 24px;
+            border-radius: var(--radius-xl);
+            background: var(--panel-solid);
+            border: none;
+            box-shadow: none;
+        }
+
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            align-items: end;
+            margin-bottom: 18px;
         }
 
         .section-title {
+            margin: 0;
+            font-size: 1.35rem;
+            letter-spacing: -0.03em;
+        }
+
+        .section-caption {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 0.94rem;
+        }
+
+        .badge-row {
             display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin: 32px 0 16px;
-        }
-
-.tabs-shell {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: 100%;
-}
-
-.tabs-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
-}
-
-.tab-search {
-    position: relative;
-    flex: 1 1 240px;
-    max-width: 320px;
-}
-
-.tab-search input {
-    width: 100%;
-    padding: 10px 14px;
-    border-radius: 10px;
-    border: 1px solid rgba(120, 165, 255, 0.35);
-    background: rgba(9, 14, 26, 0.62);
-    color: var(--text-strong);
-    font-size: 0.95rem;
-}
-
-.tab-search input:focus {
-    outline: none;
-    border-color: var(--highlight);
-    box-shadow: 0 0 0 3px rgba(72, 225, 198, 0.15);
-}
-
-.tabs {
-    display: flex;
-    flex-wrap: wrap;
             gap: 10px;
-            background: rgba(16, 24, 44, 0.68);
-            padding: 6px;
-            border-radius: 14px;
-            border: 1px solid rgba(120, 165, 255, 0.18);
-            max-height: 160px;
-            overflow-y: auto;
+            flex-wrap: wrap;
         }
 
-        .tabs::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        .tabs::-webkit-scrollbar-thumb {
-            background: rgba(120, 165, 255, 0.35);
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 9px 12px;
             border-radius: 999px;
+            background: var(--surface-muted);
+            border: 1px solid var(--line);
+            color: var(--muted);
+            font-size: 0.85rem;
         }
 
-        .tab-button {
+        .offer-grid {
+            display: grid;
+            gap: 14px;
+        }
+
+        .offer-card {
+            border-radius: var(--radius-lg);
+            background: var(--panel-solid);
             border: none;
-            border-radius: 10px;
-            padding: 9px 18px;
-            background: transparent;
-            color: var(--text-soft);
-            font-size: 0.95rem;
-            cursor: pointer;
-            transition: background 0.2s ease, color 0.2s ease;
+            box-shadow: none;
+            overflow: hidden;
+            transition: transform 220ms ease, box-shadow 220ms ease;
         }
 
-        .tab-button.active {
-            background: var(--highlight-soft);
-            color: var(--highlight);
-            box-shadow: inset 0 0 0 1px rgba(72, 225, 198, 0.35);
+        .offer-card:hover {
+            transform: translateY(-1px);
         }
 
-        .table-wrapper {
-            overflow-x: auto;
-            border-radius: 16px;
-            border: 1px solid rgba(120, 165, 255, 0.18);
-            background: rgba(8, 14, 28, 0.85);
+        .offer-head {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 22px;
+            align-items: start;
+            padding: 22px 24px 18px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .offer-title {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 600;
+            letter-spacing: -0.03em;
+        }
+
+        .offer-meta {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .offer-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: var(--surface-muted);
+            color: var(--muted);
+            font-size: 0.82rem;
+        }
+
+        .offer-price {
+            text-align: right;
+            min-width: 132px;
+        }
+
+        .offer-price strong {
+            display: block;
+            font-size: 1.58rem;
+            line-height: 1;
+            letter-spacing: -0.04em;
+            font-weight: 650;
+        }
+
+        .offer-price span {
+            display: block;
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 0.84rem;
+        }
+
+        .tables {
+            display: grid;
+            gap: 12px;
+            padding: 18px 24px 24px;
+        }
+
+        .table-shell {
+            border-radius: var(--radius-md);
+            border: 1px solid var(--line);
+            background: var(--surface-muted);
+            overflow: hidden;
         }
 
         table {
-            border-collapse: collapse;
             width: 100%;
-            min-width: 820px;
+            border-collapse: collapse;
         }
 
-        thead {
-            background: rgba(9, 15, 33, 0.9);
-        }
-
-        th, td {
-            padding: 16px 20px;
+        th,
+        td {
+            padding: 13px 14px;
+            border-bottom: 1px solid rgba(29, 29, 31, 0.06);
             text-align: left;
-            border-bottom: 1px solid rgba(94, 128, 190, 0.12);
+            vertical-align: top;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
         }
 
         th {
+            background: #f5f5f7;
+            color: var(--muted);
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
             font-weight: 600;
-            color: rgba(197, 211, 245, 0.85);
-            font-size: 0.92rem;
-            letter-spacing: 0.02em;
-            position: relative;
-            cursor: pointer;
         }
 
-        th.sortable::after {
-            content: '\25B4\25BE';
-            font-size: 0.65rem;
-            opacity: 0.45;
-            margin-left: 6px;
-        }
-
-        tr:hover td {
-            background: rgba(32, 54, 97, 0.18);
-        }
-
-        .plan-title {
-            color: var(--text-strong);
-            font-weight: 600;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .plan-tag {
-            font-size: 0.75rem;
-            color: var(--highlight);
-            background: rgba(72, 225, 198, 0.12);
-            padding: 2px 8px;
-            border-radius: 999px;
-            border: 1px solid rgba(72, 225, 198, 0.45);
-        }
-
-        .plan-meta {
-            font-size: 0.85rem;
-            color: rgba(157, 176, 212, 0.68);
-            margin-top: 6px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-
-        .country-badge {
-            display: inline-flex;
-            align-items: flex-start;
-            gap: 12px;
-        }
-
-        .country-code {
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: rgba(197, 211, 245, 0.85);
-            background: rgba(72, 118, 234, 0.18);
-            border-radius: 999px;
-            padding: 4px 10px;
-            border: 1px solid rgba(72, 118, 234, 0.4);
-        }
-
-        .country-names {
+        .country {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 3px;
         }
 
-        .country-names .zh {
-            color: var(--text-strong);
+        .country strong {
             font-weight: 600;
-            letter-spacing: 0.01em;
         }
 
-        .country-link {
-            margin-top: 10px;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 0.85rem;
-            text-decoration: none;
+        .mono {
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum";
         }
 
-        .country-link::after {
-            content: '→';
-            font-size: 0.85rem;
+        .delta-up {
+            color: var(--danger);
         }
 
-        .country-link:hover {
-            text-decoration: underline;
+        .delta-down {
+            color: var(--success);
         }
 
-        .currency {
-            color: rgba(197, 211, 245, 0.82);
-            font-weight: 500;
+        .baseline-box,
+        .error-box {
+            border-radius: var(--radius-md);
+            border: 1px solid var(--line);
+            background: var(--surface-muted);
+            padding: 18px 20px;
         }
 
-        .muted {
-            color: rgba(157, 176, 212, 0.6);
-            font-size: 0.85rem;
+        .baseline-box ul,
+        .error-box ul {
+            margin: 0;
+            padding-left: 18px;
+            line-height: 1.7;
+            color: var(--muted);
         }
 
         .error-box {
-            margin-top: 22px;
-            padding: 16px 18px;
-            border-radius: 14px;
-            background: rgba(71, 38, 71, 0.35);
-            border: 1px solid rgba(255, 107, 176, 0.32);
-        }
-
-        .error-box h3 {
-            margin: 0 0 10px;
-            color: #ffc7d9;
-            font-size: 1rem;
-        }
-
-        .error-list {
-            margin: 0;
-            padding-left: 18px;
-            line-height: 1.6;
+            background: #fff7f7;
+            border-color: rgba(180, 35, 24, 0.12);
         }
 
         .footer-note {
-            margin-top: 40px;
-            font-size: 0.85rem;
-            color: rgba(157, 176, 212, 0.6);
+            margin-top: 18px;
+            padding: 0 4px;
+            color: var(--muted);
+            font-size: 0.84rem;
         }
 
-        @media (max-width: 768px) {
+        [hidden] {
+            display: none !important;
+        }
+
+        @keyframes riseIn {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 980px) {
+            .hero,
+            .field-row,
+            .offer-head {
+                grid-template-columns: 1fr;
+            }
+
+            .hero {
+                gap: 28px;
+            }
+
+            .offer-price {
+                text-align: left;
+            }
+        }
+
+        @media (max-width: 720px) {
             body {
-                padding: 28px 16px 52px;
+                padding: 16px 12px 40px;
             }
-            .shell {
-                padding: 28px 24px 40px;
+
+            .hero,
+            .control-panel,
+            .section-shell {
+                padding: 20px 18px;
             }
-            .hero h1 {
-                font-size: 2rem;
+
+            .topbar {
+                margin-bottom: 18px;
+            }
+
+            .hero-copy h1 {
+                font-size: 2.95rem;
+                line-height: 1.04;
+            }
+
+            .hero-copy p {
+                margin-top: 18px;
+                font-size: 1rem;
+            }
+
+            th,
+            td {
+                padding: 11px 10px;
             }
         }
     </style>
-        <link rel="icon" href="/static/favicon.ico">
 </head>
 <body>
-    <div class="shell">
-        <section class="hero">
-            <h1>苹果内购价格雷达</h1>
-            <p>一次性抓取 App Store 全部国家/地区的内购价格，自动对齐同一档位计划，量化人民币区间并给出科技感十足的可视化对比。</p>
-        </section>
-
-        <form id="scrape-form">
-            <div>
-                <label for="appId">App Store 链接或 ID</label>
-                <input id="appId" name="appId" type="text" required placeholder="https://apps.apple.com/.../idXXXXXXXXXX">
-                <div class="hint">粘贴完整的应用链接或纯数字 ID，系统会以 8 并发扫描全部可用国家/地区。</div>
-            </div>
-            <button type="submit">启动全球扫描</button>
-        </form>
-
-        <div id="loading-indicator" class="loading">正在同步 App Store 数据，请稍候...</div>
-
-        <section id="summary" hidden>
-            <div class="summary-grid">
-                <div class="summary-card">
-                    <div class="label">应用名称</div>
-                    <div id="summary-appname" class="value">-</div>
-                </div>
-                <div class="summary-card">
-                    <div class="label">已扫描 Storefront</div>
-                    <div id="summary-total" class="value">0</div>
-                </div>
-                <div class="summary-card">
-                    <div class="label">获得价格的地区</div>
-                    <div id="summary-success" class="value">0</div>
-                </div>
-                <div class="summary-card">
-                    <div class="label">应用未上架</div>
-                    <div id="summary-not-available" class="value">0</div>
-                </div>
-                <div class="summary-card">
-                    <div class="label">重试后仍失败</div>
-                    <div id="summary-retry-failed" class="value">0</div>
-                </div>
-            </div>
-        </section>
-
-        <section class="section-title" id="group-switcher" hidden>
-            <div class="tabs-shell">
-                <div class="tabs-header">
-                    <h2 id="group-title">价格分层</h2>
-                    <div class="tab-search">
-                        <input id="tab-search" type="text" placeholder="搜索计划，多个关键词用逗号分隔">
-                    </div>
-                </div>
-                <div id="group-tabs" class="tabs"></div>
-                <p id="tabs-empty" class="muted" hidden>未找到匹配的计划</p>
-            </div>
-        </section>
-
-        <div class="table-wrapper" id="results-wrapper" hidden>
-            <table>
-                <thead>
-                    <tr>
-                        <th class="sortable" data-sort="rank">计划层级</th>
-                        <th class="sortable" data-sort="plan">计划名称</th>
-                        <th class="sortable" data-sort="country">国家/地区</th>
-                        <th>本地价格</th>
-                        <th class="sortable" data-sort="rmb">人民币参考</th>
-                    </tr>
-                </thead>
-                <tbody id="results-body"></tbody>
-            </table>
+    <div class="page">
+        <div class="topbar">
+            <div class="brand">ApplePriceTracker <span>Low Price Mode</span></div>
+            <div class="topbar-note">CN baseline. US fallback.</div>
         </div>
 
-        <section id="errors" class="error-box" hidden>
-            <h3>扫描结果详情</h3>
-            <div id="error-summary"></div>
-            <ul id="error-list" class="error-list"></ul>
+        <section class="hero">
+            <div class="hero-copy">
+                <div class="hero-chip">Low-price storefronts first</div>
+                <h1>
+                    <span>更快找到</span>
+                    <span>更低的内购价格</span>
+                </h1>
+                <p>输入 App Store 链接或 App ID。默认只查低价区，需要对照时再补基准区。</p>
+            </div>
+            <div class="hero-side">
+                <p class="hero-side-label">Baseline Logic</p>
+                <h2 class="hero-side-title">先看低价，再看和基准区差多少</h2>
+                <ul class="hero-list">
+                    <li>
+                        <strong>低价区优先</strong>
+                        TR / NG / PK / EG / IN / ID / PH / VN / MY / TH / BR / MX / CL / CO / ZA
+                    </li>
+                    <li>
+                        <strong>基准规则</strong>
+                        优先 CN，没有 CN 时回退 US，并显示相对基准百分比。
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="control-panel">
+            <form id="scrape-form">
+                <div class="field-row">
+                    <div>
+                        <label for="appId">App Store 链接或数字 ID</label>
+                        <input id="appId" name="appId" type="text" required placeholder="https://apps.apple.com/.../idXXXXXXXXXX">
+                    </div>
+                    <button id="submit-button" class="primary-button" type="submit">查询价格</button>
+                </div>
+                <div class="microcopy">
+                    <span>默认输出最低价前 8 个店面。</span>
+                    <span>人民币价格只用于横向比较。</span>
+                </div>
+            </form>
+
+            <div class="toolbar">
+                <button id="refresh-button" class="secondary-button" type="button" hidden>刷新</button>
+            </div>
+
+            <div id="loading-indicator" class="loading">正在获取价格，请稍候…</div>
+        </section>
+
+        <section id="summary" class="section summary-section" hidden>
+            <div class="summary-grid">
+                <article class="metric">
+                    <div class="label">应用</div>
+                    <div id="summary-app" class="value">-</div>
+                </article>
+                <article class="metric">
+                    <div class="label">模式</div>
+                    <div id="summary-mode" class="value">-</div>
+                </article>
+                <article class="metric">
+                    <div class="label">成功店面</div>
+                    <div id="summary-success" class="value">0</div>
+                </article>
+                <article class="metric">
+                    <div class="label">失败店面</div>
+                    <div id="summary-failed" class="value">0</div>
+                </article>
+                <article class="metric">
+                    <div class="label">汇率</div>
+                    <div id="summary-rates" class="value">-</div>
+                </article>
+            </div>
+        </section>
+
+        <section id="scan-meta" class="section scan-section" hidden>
+            <div class="section-shell">
+                <div class="section-head">
+                    <div>
+                        <h2 class="section-title">本次扫描</h2>
+                        <p id="scan-description" class="section-caption"></p>
+                    </div>
+                </div>
+                <div id="scan-badges" class="badge-row"></div>
+            </div>
+        </section>
+
+        <section id="offers-section" class="section offers-section" hidden>
+            <div class="section-shell">
+                <div class="section-head">
+                    <div>
+                        <h2 class="section-title">价格结果</h2>
+                        <p class="section-caption">相对基准列显示和当前基准价的百分比差异。</p>
+                    </div>
+                </div>
+                <div id="offers-grid" class="offer-grid"></div>
+            </div>
+        </section>
+
+        <section id="baseline-section" class="section baseline-section" hidden>
+            <div class="section-shell">
+                <div class="section-head">
+                    <div>
+                        <h2 class="section-title">基准区</h2>
+                        <p id="baseline-description" class="section-caption"></p>
+                    </div>
+                </div>
+                <div id="baseline-box" class="baseline-box"></div>
+            </div>
+        </section>
+
+        <section id="errors-section" class="section errors-section" hidden>
+            <div class="section-shell">
+                <div class="section-head">
+                    <div>
+                        <h2 class="section-title">未返回价格的店面</h2>
+                        <p class="section-caption">这些店面不会阻塞主结果。</p>
+                    </div>
+                </div>
+                <div class="error-box">
+                    <ul id="errors-list"></ul>
+                </div>
+            </div>
         </section>
 
         <div class="footer-note">
-            汇率来源于 open.er-api.com，人民币价为即时折算，仅供参考。Apple 可能对部分国家/地区隐藏内购或使用特殊定价策略。
+            汇率优先来自 open.er-api.com，失败时回退本地快照。
         </div>
     </div>
 
     <script>
-        const form = document.getElementById('scrape-form');
-        const loadingIndicator = document.getElementById('loading-indicator');
-        const summarySection = document.getElementById('summary');
-        const summaryAppName = document.getElementById('summary-appname');
-        const summaryTotal = document.getElementById('summary-total');
-        const summarySuccess = document.getElementById('summary-success');
-        const summaryNotAvailable = document.getElementById('summary-not-available');
-        const summaryRetryFailed = document.getElementById('summary-retry-failed');
-        const groupSwitcher = document.getElementById('group-switcher');
-        const groupTabs = document.getElementById('group-tabs');
-        const tabSearchInput = document.getElementById('tab-search');
-        const tabsEmpty = document.getElementById('tabs-empty');
-        const groupTitle = document.getElementById('group-title');
-        const resultsWrapper = document.getElementById('results-wrapper');
-        const resultsBody = document.getElementById('results-body');
-        const errorSection = document.getElementById('errors');
-        const errorSummary = document.getElementById('error-summary');
-        const errorList = document.getElementById('error-list');
+        const form = document.getElementById("scrape-form");
+        const appIdInput = document.getElementById("appId");
+        const submitButton = document.getElementById("submit-button");
+        const refreshButton = document.getElementById("refresh-button");
+        const loadingIndicator = document.getElementById("loading-indicator");
 
-        const PERIOD_LABEL_MAP = {
-            'One-time purchase': '一次性购买',
-            'Weekly': '按周订阅',
-            'Monthly': '按月订阅',
-            'Quarterly': '按季度订阅',
-            'Semi-annual': '半年订阅',
-            'Yearly': '按年订阅',
-            'Subscription': '订阅',
-        };
+        const summarySection = document.getElementById("summary");
+        const summaryApp = document.getElementById("summary-app");
+        const summaryMode = document.getElementById("summary-mode");
+        const summarySuccess = document.getElementById("summary-success");
+        const summaryFailed = document.getElementById("summary-failed");
+        const summaryRates = document.getElementById("summary-rates");
+
+        const scanMetaSection = document.getElementById("scan-meta");
+        const scanDescription = document.getElementById("scan-description");
+        const scanBadges = document.getElementById("scan-badges");
+
+        const offersSection = document.getElementById("offers-section");
+        const offersGrid = document.getElementById("offers-grid");
+
+        const baselineSection = document.getElementById("baseline-section");
+        const baselineDescription = document.getElementById("baseline-description");
+        const baselineBox = document.getElementById("baseline-box");
+
+        const errorsSection = document.getElementById("errors-section");
+        const errorsList = document.getElementById("errors-list");
 
         let appState = {
+            appId: null,
+            lastMode: "compare",
             data: null,
-            activeGroup: null,
-            sort: { column: 'rank', direction: 'asc' },
-            filterTerms: [],
         };
 
-        form.addEventListener('submit', async (event) => {
+        form.addEventListener("submit", async (event) => {
             event.preventDefault();
-            const rawValue = document.getElementById('appId').value.trim();
-            if (!rawValue) {
-                window.alert('请输入合法的 App Store 链接或数字 ID');
+            const extracted = extractAppId(appIdInput.value);
+            if (!extracted) {
+                window.alert("请输入有效的 App Store 链接或数字 ID");
                 return;
             }
+            appState.appId = extracted;
+            await fetchPrices({ mode: "compare", refresh: false });
+        });
 
-            const extractedId = extractAppId(rawValue);
-            if (!extractedId) {
-                window.alert('未能从输入中识别出 App ID，请重新确认');
-                return;
-            }
+        refreshButton.addEventListener("click", async () => {
+            if (!appState.appId) return;
+            await fetchPrices({ mode: appState.lastMode || "compare", refresh: true });
+        });
 
-            const params = new URLSearchParams({ appId: extractedId });
-
-            toggleLoading(true);
-            resetView();
-
+        async function fetchPrices({ mode, refresh }) {
+            toggleLoading(true, mode);
+            resetErrors();
             try {
+                const params = new URLSearchParams({
+                    appId: appState.appId,
+                    mode,
+                    top: "8",
+                    includeBaseline: "true",
+                });
+                if (refresh) {
+                    params.set("refresh", "true");
+                }
+
                 const response = await fetch(`/api/prices?${params.toString()}`);
                 if (!response.ok) {
                     const message = await response.text();
-                    throw new Error(message || `请求失败: ${response.status}`);
+                    throw new Error(message || `HTTP ${response.status}`);
                 }
+
                 const payload = await response.json();
+                appState.lastMode = mode;
                 appState.data = payload;
-                appState.activeGroup = payload.groups?.[0]?.key || null;
-                renderSummary(payload);
-                renderTabs(payload);
-                renderTable();
-                renderErrors(payload);
+                render(payload);
             } catch (error) {
                 console.error(error);
-                window.alert(`抓取失败：${error.message}`);
+                window.alert(`请求失败：${error.message}`);
             } finally {
-                toggleLoading(false);
+                toggleLoading(false, mode);
             }
-        });
-
-        groupTabs.addEventListener('click', (event) => {
-            const button = event.target.closest('button[data-group]');
-            if (!button) return;
-            appState.activeGroup = button.dataset.group;
-            renderTabs(appState.data);
-            renderTable();
-        });
-
-        tabSearchInput.addEventListener('input', () => {
-            const raw = tabSearchInput.value || '';
-            appState.filterTerms = raw
-                .split(',')
-                .map((term) => term.trim().toLowerCase())
-                .filter(Boolean);
-            const filtered = getFilteredGroups(appState.data?.groups || []);
-            if (filtered.length === 0) {
-                appState.activeGroup = null;
-            } else if (!filtered.some((group) => group.key === appState.activeGroup)) {
-                appState.activeGroup = filtered[0].key;
-            }
-            renderTabs(appState.data);
-            renderTable();
-        });
-
-        document.querySelectorAll('th.sortable').forEach((header) => {
-            header.addEventListener('click', () => {
-                const column = header.dataset.sort;
-                if (!column) return;
-                if (appState.sort.column === column) {
-                    appState.sort.direction = appState.sort.direction === 'asc' ? 'desc' : 'asc';
-                } else {
-                    appState.sort = { column, direction: column === 'plan' || column === 'country' ? 'asc' : 'asc' };
-                }
-                renderTable();
-            });
-        });
-
-        function toggleLoading(isLoading) {
-            loadingIndicator.style.display = isLoading ? 'block' : 'none';
-            form.querySelector('button[type="submit"]').disabled = isLoading;
         }
 
-        function resetView() {
-            summarySection.hidden = true;
-            groupSwitcher.hidden = true;
-            resultsWrapper.hidden = true;
-            errorSection.hidden = true;
-            resultsBody.innerHTML = '';
-            if (groupTabs) {
-                groupTabs.innerHTML = '';
-            }
-            summaryAppName.textContent = '-';
-            summaryTotal.textContent = '0';
-            summarySuccess.textContent = '0';
-            summaryNotAvailable.textContent = '0';
-            summaryRetryFailed.textContent = '0';
-            tabSearchInput.value = '';
-            appState.filterTerms = [];
-            tabsEmpty.hidden = true;
+        function render(data) {
+            renderSummary(data);
+            renderScanMeta(data);
+            renderOffers(data);
+            renderBaseline(data);
+            renderErrors(data);
+            refreshButton.hidden = false;
         }
 
         function renderSummary(data) {
-            if (!data?.summary) return;
             summarySection.hidden = false;
-            summaryAppName.textContent = data.appName || data.appId || '-';
-            summaryTotal.textContent = data.summary.countriesRequested;
-            summarySuccess.textContent = data.summary.countriesWithPrices;
-            summaryNotAvailable.textContent = data.summary.countriesNotAvailable ?? 0;
-            summaryRetryFailed.textContent = data.summary.countriesRetryFailed ?? 0;
+            summaryApp.textContent = data.app?.name || data.app?.appId || "-";
+            summaryMode.textContent = translateMode(data.scan?.mode);
+            summarySuccess.textContent = `${data.scan?.successfulCount ?? 0}`;
+            summaryFailed.textContent = `${data.scan?.failedCount ?? 0}`;
+            summaryRates.textContent = data.scan?.ratesSource === "snapshot" ? "本地快照" : "在线";
         }
 
-        function getFilteredGroups(groups) {
-            if (!appState.filterTerms.length) {
-                return groups;
-            }
-            return groups.filter((group) => {
-                const aliases = group.aliases || [];
-                const periods = group.periods?.map((period) => translatePeriod(period.priceFingerprint.periodLabel)) || [];
-                const haystack = `${[group.label || '', ...aliases, ...periods].join(' ')}`.toLowerCase();
-                return appState.filterTerms.every((term) => haystack.includes(term));
+        function renderScanMeta(data) {
+            scanMetaSection.hidden = false;
+            const requested = data.scan?.requestedStorefronts || [];
+            scanDescription.textContent = `${requested.length} 个店面，耗时 ${((data.scan?.durationMs ?? 0) / 1000).toFixed(1)} 秒。${data.scan?.cacheHit ? "命中缓存。" : "实时抓取。"}`;
+            scanBadges.innerHTML = "";
+
+            [
+                `主扫描：${(data.scan?.primaryStorefronts || []).join(" / ") || "-"}`,
+                `基准区：${(data.scan?.baselineStorefronts || []).join(" / ") || "未启用"}`,
+                `成功：${(data.scan?.successfulStorefronts || []).join(" / ") || "-"}`,
+            ].forEach((text) => {
+                const badge = document.createElement("span");
+                badge.className = "badge";
+                badge.textContent = text;
+                scanBadges.appendChild(badge);
             });
         }
 
-        function renderTabs(data) {
-            const allGroups = data?.groups || [];
-            if (!allGroups.length) {
-                groupSwitcher.hidden = true;
-                return;
-            }
-            groupSwitcher.hidden = false;
-            const groups = getFilteredGroups(allGroups);
-            groupTabs.innerHTML = '';
-            tabsEmpty.hidden = groups.length > 0;
-            if (!groups.length) {
-                groupTitle.textContent = '价格分层';
-                return;
-            }
-            if (!appState.activeGroup || !groups.some((group) => group.key === appState.activeGroup)) {
-                appState.activeGroup = groups[0].key;
-            }
-            groups.forEach((group) => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'tab-button' + (group.key === appState.activeGroup ? ' active' : '');
-                button.textContent = formatTabLabel(group);
-                button.dataset.group = group.key;
-                groupTabs.appendChild(button);
-            });
-            const active = groups.find((g) => g.key === appState.activeGroup) || groups[0];
-            groupTitle.textContent = active ? `${formatTabLabel(active)} 计划` : '价格分层';
-        }
+        function renderOffers(data) {
+            const offers = data.offers || [];
+            offersGrid.innerHTML = "";
+            offersSection.hidden = offers.length === 0;
+            if (!offers.length) return;
 
-        function renderTable() {
-            const data = appState.data;
-            if (!data?.groups?.length) {
-                resultsWrapper.hidden = true;
-                return;
-            }
-
-            const groups = getFilteredGroups(data.groups);
-            if (!groups.length) {
-                resultsWrapper.hidden = true;
-                return;
-            }
-
-            const plan = groups.find((item) => item.key === appState.activeGroup) || groups[0];
-            if (!plan) {
-                resultsWrapper.hidden = true;
-                return;
-            }
-
-            const rows = [];
-            plan.periods.forEach((period) => {
-                const sortedCountries = [...period.countries].sort((a, b) => {
-                    const left = a.rmbPrice ?? Number.POSITIVE_INFINITY;
-                    const right = b.rmbPrice ?? Number.POSITIVE_INFINITY;
-                    if (left === right) {
-                        return a.countryCode.localeCompare(b.countryCode);
-                    }
-                    return left - right;
-                });
-                sortedCountries.forEach((country) => {
-                    rows.push({ period, country, plan });
-                });
-            });
-
-            const comparator = buildComparator(appState.sort.column, appState.sort.direction);
-            rows.sort(comparator);
-
-            const fragment = document.createDocumentFragment();
-            rows.forEach(({ period, country, plan }) => {
-                const tr = document.createElement('tr');
-
-                // rank column
-                const rankCell = document.createElement('td');
-                rankCell.textContent = `#${period.priceFingerprint.rank || '-'}`;
-                tr.appendChild(rankCell);
-
-                // plan column
-                const planCell = document.createElement('td');
-                planCell.innerHTML = `
-                    <div class="plan-title">
-                        ${escapeHtml(plan.label || period.primaryName || '未命名计划')}
-                        <span class="plan-tag">${translatePeriod(period.priceFingerprint.periodLabel)}</span>
-                    </div>
-                    <div class="plan-meta">
-                        <span>${renderRmbRange(period.priceFingerprint)}</span>
-                        ${period.aliases?.length ? `<span>别名：${period.aliases.map(escapeHtml).join(' / ')}</span>` : ''}
-                    </div>`;
-                tr.appendChild(planCell);
-
-                // country column
-                const countryCell = document.createElement('td');
-                const zhName = country.countryNameZh || country.countryName;
-                countryCell.innerHTML = `
-                    <div class="country-badge">
-                        <span class="country-code">${country.countryCode}</span>
-                        <div class="country-names">
-                            <span class="zh">${escapeHtml(zhName)}</span>
-                            <span class="muted">${escapeHtml(country.countryName || '')}</span>
+            offers.forEach((offer) => {
+                const article = document.createElement("article");
+                article.className = "offer-card";
+                const bestPrice = offer.lowestCnyPrice != null ? `CNY ${offer.lowestCnyPrice.toFixed(2)}` : "暂无";
+                article.innerHTML = `
+                    <div class="offer-head">
+                        <div>
+                            <h3 class="offer-title">${escapeHtml(offer.offerLabel)}</h3>
+                            <div class="offer-meta">
+                                <span class="offer-pill">${translateOfferType(offer.offerType)}</span>
+                                <span class="offer-pill">${translatePeriod(offer.period)}</span>
+                                ${offer.baselineReference ? `<span class="offer-pill">基准 ${escapeHtml(offer.baselineReference.countryCode)} · ${escapeHtml(offer.baselineReference.displayPrice || "-")}</span>` : ""}
+                            </div>
+                        </div>
+                        <div class="offer-price">
+                            <strong>${bestPrice}</strong>
+                            <span>最低价</span>
                         </div>
                     </div>
-                    ${country.localizedName ? `<div class="muted">本地名称：${escapeHtml(country.localizedName)}</div>` : ''}
-                    ${country.storeUrl ? `<a class="country-link" href="${escapeHtml(country.storeUrl)}" target="_blank" rel="noopener noreferrer">前往 App Store</a>` : ''}
+                    <div class="tables">
+                        ${renderPriceTable("低价区", offer.topPrices)}
+                        ${offer.baselinePrices?.length ? renderPriceTable("基准区", offer.baselinePrices) : ""}
+                    </div>
                 `;
-                tr.appendChild(countryCell);
-
-                // local price column
-                const localCell = document.createElement('td');
-                localCell.innerHTML = `
-                    <div class="currency">${country.priceString || safePrice(country)}</div>
-                    <div class="muted">${country.currencyCode}</div>
-                `;
-                tr.appendChild(localCell);
-
-                // RMB column
-                const rmbCell = document.createElement('td');
-                rmbCell.innerHTML = formatRmb(country.rmbPrice);
-                tr.appendChild(rmbCell);
-
-                fragment.appendChild(tr);
+                offersGrid.appendChild(article);
             });
+        }
 
-            resultsBody.replaceChildren(fragment);
-            resultsWrapper.hidden = false;
+        function renderBaseline(data) {
+            baselineSection.hidden = false;
+            const baseline = data.baseline || {};
+            if (!baseline.enabled) {
+                baselineDescription.textContent = "当前结果未补抓基准区。";
+                baselineBox.innerHTML = "";
+                return;
+            }
+
+            baselineDescription.textContent = "默认优先 CN，没有 CN 时回退 US。";
+            baselineBox.innerHTML = `
+                <ul>
+                    <li>候选基准：${(baseline.storefronts || []).join(" / ") || "-"}</li>
+                    <li>本次命中：${(baseline.capturedStorefronts || []).join(" / ") || "无"}</li>
+                </ul>
+            `;
         }
 
         function renderErrors(data) {
-            if (!data?.errors?.length) {
-                errorSection.hidden = true;
-                errorSummary.innerHTML = '';
-                errorList.innerHTML = '';
-                return;
-            }
-            errorSection.hidden = false;
-            
-            // 按错误类型分组
-            const errorsByType = {
-                not_available: [],
-                retry_failed: []
-            };
-            
-            data.errors.forEach((entry) => {
-                const type = entry.errorType || 'retry_failed';
-                if (errorsByType[type]) {
-                    errorsByType[type].push(entry);
-                }
-            });
-            
-            // 显示错误摘要
-            let summaryHtml = '';
-            if (errorsByType.not_available.length > 0) {
-                summaryHtml += `<div style="margin-bottom: 12px;"><strong>应用未上架地区 (${errorsByType.not_available.length}个):</strong> 这些地区没有该应用</div>`;
-            }
-            if (errorsByType.retry_failed.length > 0) {
-                summaryHtml += `<div style="margin-bottom: 12px;"><strong>重试后仍失败 (${errorsByType.retry_failed.length}个):</strong> 网络或服务器问题导致无法获取数据</div>`;
-            }
-            errorSummary.innerHTML = summaryHtml;
-            
-            // 显示详细错误列表
-            errorList.innerHTML = '';
-            data.errors.forEach((entry) => {
-                const li = document.createElement('li');
-                const nameZh = entry.countryNameZh || entry.countryName;
-                const typeLabel = entry.errorType === 'not_available' ? '[未上架]' : '[重试失败]';
-                li.textContent = `${typeLabel} ${entry.countryCode} - ${nameZh}: ${entry.error}`;
-                errorList.appendChild(li);
+            const errors = data.errors || [];
+            errorsList.innerHTML = "";
+            errorsSection.hidden = errors.length === 0;
+            if (!errors.length) return;
+
+            errors.forEach((entry) => {
+                const item = document.createElement("li");
+                const name = entry.countryNameZh || entry.countryName || entry.countryCode;
+                item.innerHTML = `<strong>${escapeHtml(entry.countryCode)}</strong> ${escapeHtml(name)}: ${escapeHtml(entry.error || entry.errorType || "unknown")}`;
+                errorsList.appendChild(item);
             });
         }
 
-        function buildComparator(column, direction) {
-            const dir = direction === 'desc' ? -1 : 1;
-            return (a, b) => {
-                let left;
-                let right;
-                switch (column) {
-                    case 'plan':
-                        left = (a.plan.label || '').toLowerCase();
-                        right = (b.plan.label || '').toLowerCase();
-                        break;
-                    case 'country':
-                        left = (a.country.countryName || '').toLowerCase();
-                        right = (b.country.countryName || '').toLowerCase();
-                        break;
-                    case 'rmb':
-                        left = a.country.rmbPrice ?? Number.POSITIVE_INFINITY;
-                        right = b.country.rmbPrice ?? Number.POSITIVE_INFINITY;
-                        break;
-                    case 'rank':
-                    default:
-                        left = a.period.priceFingerprint.rank ?? Number.POSITIVE_INFINITY;
-                        right = b.period.priceFingerprint.rank ?? Number.POSITIVE_INFINITY;
-                        break;
-                }
-
-                if (left < right) return -1 * dir;
-                if (left > right) return 1 * dir;
-                return 0;
-            };
+        function renderPriceTable(title, rows) {
+            return `
+                <div class="table-shell">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th colspan="5">${title}</th>
+                            </tr>
+                            <tr>
+                                <th>国家/地区</th>
+                                <th>本地价格</th>
+                                <th>人民币</th>
+                                <th>相对基准</th>
+                                <th>链接</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${(rows || []).map((row) => `
+                                <tr>
+                                    <td>
+                                        <div class="country">
+                                            <strong>${escapeHtml(row.countryCode)} · ${escapeHtml(row.countryNameZh || row.countryName || "-")}</strong>
+                                            <span>${escapeHtml(row.countryName || "")}</span>
+                                        </div>
+                                    </td>
+                                    <td class="mono">${escapeHtml(row.displayPrice || "-")}<br><span>${escapeHtml(row.currencyCode || "")}</span></td>
+                                    <td class="mono">${row.cnyPrice != null ? `CNY ${row.cnyPrice.toFixed(2)}` : "暂无"}</td>
+                                    <td class="mono ${deltaClass(row)}">${formatVsBaseline(row)}</td>
+                                    <td>${row.storefrontUrl ? `<a href="${escapeHtml(row.storefrontUrl)}" target="_blank" rel="noopener noreferrer">打开</a>` : "-"}</td>
+                                </tr>
+                            `).join("")}
+                        </tbody>
+                    </table>
+                </div>
+            `;
         }
 
-        function renderRmbRange(fingerprint) {
-            if (!fingerprint?.hasConversion || fingerprint.minRmb == null) {
-                return '暂无人民币折算';
-            }
-            const min = fingerprint.minRmb.toFixed(2);
-            const max = fingerprint.maxRmb?.toFixed(2);
-            if (max && Math.abs(fingerprint.maxRmb - fingerprint.minRmb) > 0.2) {
-                return `人民币区间：CNY ${min} - CNY ${max}`;
-            }
-            return `人民币参考：CNY ${min}`;
+        function toggleLoading(isLoading, mode) {
+            loadingIndicator.style.display = isLoading ? "block" : "none";
+            loadingIndicator.textContent = "正在获取价格…";
+            submitButton.disabled = isLoading;
+            refreshButton.disabled = isLoading;
         }
 
-        function formatRmb(value) {
-            if (value == null) {
-                return '<span class="muted">暂无</span>';
-            }
-            return `<span class="currency">CNY ${value.toFixed(2)}</span>`;
-        }
-
-        function safePrice(country) {
-            if (country.price != null) {
-                return `${country.price.toFixed(2)}`;
-            }
-            return '--';
+        function resetErrors() {
+            errorsList.innerHTML = "";
         }
 
         function extractAppId(value) {
-            const trimmed = value.trim();
-            if (/^\d+$/.test(trimmed)) {
-                return trimmed;
+            const input = (value || "").trim();
+            if (/^\d+$/.test(input)) {
+                return input;
             }
-            const match = trimmed.match(/id(\d{5,})/i);
-            if (match) {
-                return match[1];
+            const urlMatch = input.match(/id(\d{5,})/i);
+            if (urlMatch) {
+                return urlMatch[1];
             }
-            const digits = trimmed.replace(/\D+/g, ' ').trim().split(' ').filter(Boolean);
+            const digits = input.replace(/\D+/g, " ").trim().split(" ").filter(Boolean);
             return digits.length === 1 ? digits[0] : null;
         }
 
-        function escapeHtml(text) {
-            if (!text) return '';
-            return text
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+        function translateMode(mode) {
+            return {
+                cheap: "低价优先",
+                compare: "低价 + 基准",
+                all: "全量调试",
+            }[mode] || mode || "-";
         }
 
-        function translatePeriod(label) {
-            return PERIOD_LABEL_MAP[label] || label || '订阅';
+        function translateOfferType(type) {
+            return {
+                subscription: "订阅",
+                one_time: "一次性",
+            }[type] || "订阅";
         }
 
-        function formatTabLabel(group) {
-            const name = group.label || '计划';
-            const periods = (group.periods || []).map((period) => translatePeriod(period.priceFingerprint.periodLabel));
-            const unique = [...new Set(periods)].filter(Boolean);
-            return unique.length ? `${name}（${unique.join(' / ')}）` : name;
+        function translatePeriod(period) {
+            return {
+                weekly: "周",
+                monthly: "月",
+                quarterly: "季度",
+                semiannual: "半年",
+                yearly: "年",
+                one_time: "单次",
+                unknown: "未标注",
+            }[period] || "未标注";
+        }
+
+        function formatVsBaseline(row) {
+            if (row.isBaselineReference) {
+                return "基准";
+            }
+            if (row.vsBaselinePct == null) {
+                return "暂无";
+            }
+            const value = Number(row.vsBaselinePct);
+            const prefix = value > 0 ? "+" : "";
+            return `${prefix}${value.toFixed(2)}%`;
+        }
+
+        function deltaClass(row) {
+            if (row.isBaselineReference || row.vsBaselinePct == null) {
+                return "";
+            }
+            return Number(row.vsBaselinePct) > 0 ? "delta-up" : "delta-down";
+        }
+
+        function escapeHtml(value) {
+            return String(value || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
         }
     </script>
 </body>
